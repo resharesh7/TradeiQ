@@ -1,0 +1,634 @@
+import { useState, useEffect, useRef } from "react";
+
+const STYLES = `
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --black: #080b0f;
+    --dark: #0d1117;
+    --card: #111820;
+    --border: #1e2d3d;
+    --green: #00e57a;
+    --green-dim: #00e57a22;
+    --red: #ff4060;
+    --red-dim: #ff406022;
+    --gold: #f5c842;
+    --text: #c9d8e8;
+    --muted: #5a7a96;
+    --white: #eaf3ff;
+  }
+
+  body { background: var(--black); color: var(--text); font-family: 'DM Sans', sans-serif; overflow-x: hidden; }
+
+  .bebas { font-family: 'Bebas Neue', cursive; letter-spacing: 0.05em; }
+  .mono { font-family: 'Space Mono', monospace; }
+
+  /* NAV */
+  .nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 48px;
+    background: rgba(8,11,15,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo { font-family: 'Bebas Neue', cursive; font-size: 24px; color: var(--green); letter-spacing: 2px; cursor: pointer; }
+  .nav-links { display: flex; gap: 32px; }
+  .nav-link { color: var(--muted); font-size: 14px; cursor: pointer; transition: color 0.2s; }
+  .nav-link:hover { color: var(--white); }
+  .nav-cta {
+    background: var(--green); color: var(--black); font-weight: 700;
+    padding: 10px 24px; border-radius: 6px; cursor: pointer;
+    font-size: 14px; border: none; transition: opacity 0.2s;
+  }
+  .nav-cta:hover { opacity: 0.85; }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    text-align: center; padding: 120px 24px 80px;
+    background: radial-gradient(ellipse 80% 60% at 50% 0%, #00e57a0d 0%, transparent 70%),
+                radial-gradient(ellipse 50% 40% at 80% 80%, #ff40600a 0%, transparent 60%);
+    position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image: repeating-linear-gradient(0deg, transparent, transparent 39px, var(--border) 39px, var(--border) 40px),
+                      repeating-linear-gradient(90deg, transparent, transparent 39px, var(--border) 39px, var(--border) 40px);
+    opacity: 0.15;
+  }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--green-dim); border: 1px solid var(--green);
+    color: var(--green); font-size: 12px; font-weight: 600;
+    padding: 6px 16px; border-radius: 99px; margin-bottom: 32px;
+    font-family: 'Space Mono', monospace; letter-spacing: 1px;
+  }
+  .hero-badge::before { content: '●'; animation: pulse 1.5s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .hero h1 { font-family: 'Bebas Neue', cursive; font-size: clamp(56px, 10vw, 120px); line-height: 0.95; color: var(--white); margin-bottom: 12px; }
+  .hero h1 span { color: var(--green); }
+  .hero-sub { font-size: 18px; color: var(--muted); max-width: 520px; margin: 20px auto 40px; line-height: 1.7; }
+  .hero-btns { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+  .btn-primary {
+    background: var(--green); color: var(--black); font-weight: 700;
+    padding: 16px 36px; border-radius: 8px; cursor: pointer; border: none;
+    font-size: 16px; transition: all 0.2s; font-family: 'DM Sans', sans-serif;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 32px #00e57a44; }
+  .btn-ghost {
+    background: transparent; color: var(--text); font-weight: 600;
+    padding: 16px 36px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--border); font-size: 16px; transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .btn-ghost:hover { border-color: var(--green); color: var(--green); }
+
+  /* STATS BAR */
+  .stats-bar {
+    display: flex; justify-content: center; gap: 0; flex-wrap: wrap;
+    border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    background: var(--dark);
+  }
+  .stat-item { padding: 28px 48px; text-align: center; border-right: 1px solid var(--border); }
+  .stat-item:last-child { border-right: none; }
+  .stat-num { font-family: 'Bebas Neue', cursive; font-size: 40px; color: var(--green); }
+  .stat-label { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  /* FEATURES */
+  .section { padding: 100px 48px; max-width: 1200px; margin: 0 auto; }
+  .section-label { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--green); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 16px; }
+  .section-title { font-family: 'Bebas Neue', cursive; font-size: clamp(40px, 6vw, 72px); color: var(--white); line-height: 1; margin-bottom: 16px; }
+  .section-sub { font-size: 16px; color: var(--muted); max-width: 480px; line-height: 1.7; }
+
+  .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-top: 60px; }
+  .feature-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 32px;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .feature-card:hover { border-color: var(--green); transform: translateY(-4px); }
+  .feature-icon { font-size: 32px; margin-bottom: 16px; }
+  .feature-title { font-weight: 600; font-size: 16px; color: var(--white); margin-bottom: 10px; }
+  .feature-desc { font-size: 14px; color: var(--muted); line-height: 1.7; }
+
+  /* PRICING */
+  .pricing-wrap { background: var(--dark); padding: 100px 48px; }
+  .pricing-grid { display: flex; gap: 24px; justify-content: center; flex-wrap: wrap; margin-top: 60px; max-width: 860px; margin-left: auto; margin-right: auto; }
+  .price-card {
+    flex: 1; min-width: 280px; max-width: 380px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 40px; position: relative; overflow: hidden;
+  }
+  .price-card.featured { border-color: var(--green); }
+  .price-card.featured::before {
+    content: 'MOST POPULAR';
+    position: absolute; top: 20px; right: -28px;
+    background: var(--green); color: var(--black); font-size: 10px;
+    font-weight: 700; padding: 4px 40px; transform: rotate(45deg);
+    font-family: 'Space Mono', monospace; letter-spacing: 1px;
+  }
+  .price-tag { font-family: 'Bebas Neue', cursive; font-size: 56px; color: var(--white); line-height: 1; }
+  .price-tag sup { font-size: 24px; vertical-align: super; }
+  .price-period { font-size: 13px; color: var(--muted); margin-left: 4px; }
+  .price-name { font-size: 13px; color: var(--green); font-family: 'Space Mono', monospace; letter-spacing: 2px; margin-bottom: 12px; }
+  .price-desc { font-size: 14px; color: var(--muted); margin-bottom: 28px; line-height: 1.6; }
+  .price-features { list-style: none; margin-bottom: 32px; }
+  .price-features li { font-size: 14px; color: var(--text); padding: 8px 0; border-bottom: 1px solid var(--border); display: flex; gap: 10px; align-items: center; }
+  .price-features li::before { content: '✓'; color: var(--green); font-weight: 700; flex-shrink: 0; }
+  .btn-price {
+    width: 100%; padding: 14px; border-radius: 8px; font-size: 15px;
+    font-weight: 700; cursor: pointer; border: none; transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .btn-price.green { background: var(--green); color: var(--black); }
+  .btn-price.green:hover { opacity: 0.85; }
+  .btn-price.outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  .btn-price.outline:hover { border-color: var(--green); color: var(--green); }
+
+  /* APP */
+  .app-wrap { min-height: 100vh; background: var(--black); padding-top: 70px; }
+  .app-header {
+    background: var(--dark); border-bottom: 1px solid var(--border);
+    padding: 16px 32px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .app-logo { font-family: 'Bebas Neue', cursive; font-size: 22px; color: var(--green); letter-spacing: 2px; }
+  .app-tabs { display: flex; gap: 4px; background: var(--card); border-radius: 8px; padding: 4px; }
+  .app-tab {
+    padding: 8px 20px; border-radius: 6px; cursor: pointer;
+    font-size: 13px; font-weight: 500; border: none; background: transparent;
+    color: var(--muted); transition: all 0.2s; font-family: 'DM Sans', sans-serif;
+  }
+  .app-tab.active { background: var(--green); color: var(--black); font-weight: 700; }
+  .back-btn {
+    font-size: 13px; color: var(--muted); cursor: pointer; border: 1px solid var(--border);
+    background: transparent; padding: 8px 16px; border-radius: 6px; font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s;
+  }
+  .back-btn:hover { color: var(--white); border-color: var(--text); }
+
+  .app-body { max-width: 1100px; margin: 0 auto; padding: 32px 24px; display: grid; grid-template-columns: 1fr 380px; gap: 24px; }
+  @media(max-width:900px){ .app-body{ grid-template-columns: 1fr; } }
+
+  /* TRADE FORM */
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 28px; }
+  .card-title { font-family: 'Bebas Neue', cursive; font-size: 22px; color: var(--white); letter-spacing: 1px; margin-bottom: 20px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1/-1; }
+  label { font-size: 12px; color: var(--muted); font-family: 'Space Mono', monospace; letter-spacing: 1px; text-transform: uppercase; }
+  input, select, textarea {
+    background: var(--dark); border: 1px solid var(--border); color: var(--white);
+    border-radius: 6px; padding: 10px 14px; font-size: 14px;
+    font-family: 'DM Sans', sans-serif; transition: border-color 0.2s; outline: none;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--green); }
+  select option { background: var(--dark); }
+  textarea { resize: vertical; min-height: 80px; }
+  .emotion-grid { display: flex; gap: 8px; flex-wrap: wrap; }
+  .emotion-btn {
+    padding: 7px 16px; border-radius: 99px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); cursor: pointer; font-size: 13px;
+    transition: all 0.2s; font-family: 'DM Sans', sans-serif;
+  }
+  .emotion-btn.sel { border-color: var(--green); color: var(--green); background: var(--green-dim); }
+  .submit-btn {
+    width: 100%; margin-top: 20px; padding: 14px; background: var(--green);
+    color: var(--black); font-weight: 700; font-size: 15px; border: none;
+    border-radius: 8px; cursor: pointer; transition: opacity 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .submit-btn:hover { opacity: 0.85; }
+
+  /* TRADES LIST */
+  .trades-side { display: flex; flex-direction: column; gap: 16px; }
+  .trade-item {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px; cursor: pointer; transition: border-color 0.2s;
+  }
+  .trade-item:hover { border-color: var(--green); }
+  .trade-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .trade-ticker { font-family: 'Bebas Neue', cursive; font-size: 20px; color: var(--white); letter-spacing: 1px; }
+  .trade-pnl { font-family: 'Space Mono', monospace; font-size: 14px; font-weight: 700; }
+  .green-text { color: var(--green); }
+  .red-text { color: var(--red); }
+  .trade-meta { font-size: 12px; color: var(--muted); display: flex; gap: 16px; }
+  .tag { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 11px; font-family: 'Space Mono', monospace; }
+  .tag-buy { background: var(--green-dim); color: var(--green); border: 1px solid var(--green); }
+  .tag-sell { background: var(--red-dim); color: var(--red); border: 1px solid var(--red); }
+
+  /* AI PANEL */
+  .ai-panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 28px; margin-top: 24px; }
+  .ai-title { font-family: 'Bebas Neue', cursive; font-size: 22px; color: var(--white); letter-spacing: 1px; margin-bottom: 6px; }
+  .ai-subtitle { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+  .ai-response {
+    background: var(--dark); border: 1px solid var(--border); border-radius: 8px;
+    padding: 16px; font-size: 14px; line-height: 1.8; color: var(--text);
+    min-height: 120px; white-space: pre-wrap;
+  }
+  .ai-loading { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; }
+  .dot-anim span { animation: blink 1.2s infinite; display: inline-block; }
+  .dot-anim span:nth-child(2) { animation-delay: 0.2s; }
+  .dot-anim span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%,80%,100%{opacity:0} 40%{opacity:1} }
+  .analyze-btn {
+    width: 100%; margin-top: 14px; padding: 12px; background: transparent;
+    color: var(--green); font-weight: 700; font-size: 14px;
+    border: 1px solid var(--green); border-radius: 8px; cursor: pointer; transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .analyze-btn:hover { background: var(--green-dim); }
+  .analyze-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* STATS PANEL */
+  .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 24px; }
+  .stat-card { background: var(--dark); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+  .stat-card-val { font-family: 'Bebas Neue', cursive; font-size: 28px; }
+  .stat-card-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* EMPTY STATE */
+  .empty { text-align: center; padding: 48px 24px; color: var(--muted); }
+  .empty-icon { font-size: 48px; margin-bottom: 16px; }
+  .empty p { font-size: 14px; line-height: 1.6; }
+
+  /* FOOTER */
+  .footer { text-align: center; padding: 40px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); background: var(--dark); }
+
+  .scroll-section { padding: 100px 0; }
+  .centered { text-align: center; }
+`;
+
+const EMOTIONS = ["Confident", "Anxious", "FOMO", "Disciplined", "Greedy", "Patient", "Revenge", "Calm"];
+
+const SAMPLE_TRADES = [
+  { id: 1, ticker: "TQQQ", direction: "BUY", entry: 52.40, exit: 55.80, size: 50, emotion: "Confident", reason: "Bullish trend continuation on daily chart, strong market open", date: "2025-04-28", notes: "Held through dip, exited at resistance" },
+  { id: 2, ticker: "SQQQ", direction: "BUY", entry: 18.20, exit: 16.90, size: 30, emotion: "FOMO", reason: "Market looked weak, thought reversal was coming", date: "2025-04-25", notes: "Entered too early, didn't wait for confirmation" },
+  { id: 3, ticker: "NVDA", direction: "BUY", entry: 118.00, exit: 124.50, size: 10, emotion: "Disciplined", reason: "Earnings run play, followed setup from watchlist", date: "2025-04-22", notes: "Clean entry and exit, stuck to plan" },
+];
+
+function calcPnL(trade) {
+  const pnl = (trade.exit - trade.entry) * trade.size;
+  const pct = ((trade.exit - trade.entry) / trade.entry * 100).toFixed(1);
+  return { pnl: pnl.toFixed(2), pct, isWin: pnl > 0 };
+}
+
+export default function TradeIQ() {
+  const [view, setView] = useState("landing"); // landing | app
+  const [appTab, setAppTab] = useState("journal"); // journal | stats
+  const [trades, setTrades] = useState(SAMPLE_TRADES);
+  const [aiText, setAiText] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [emotion, setEmotion] = useState("");
+  const [form, setForm] = useState({ ticker: "", direction: "BUY", entry: "", exit: "", size: "", reason: "", notes: "" });
+
+  const totalPnL = trades.reduce((sum, t) => sum + parseFloat(calcPnL(t).pnl), 0);
+  const wins = trades.filter(t => calcPnL(t).isWin).length;
+  const winRate = trades.length ? ((wins / trades.length) * 100).toFixed(0) : 0;
+  const bestTrade = trades.length ? trades.reduce((best, t) => parseFloat(calcPnL(t).pnl) > parseFloat(calcPnL(best).pnl) ? t : best, trades[0]) : null;
+
+  function handleForm(e) {
+    setForm(f => ({ ...f, [e.target.name]: e.target.value }));
+  }
+
+  function addTrade() {
+    if (!form.ticker || !form.entry || !form.exit || !form.size) return;
+    const newTrade = { ...form, id: Date.now(), emotion, entry: parseFloat(form.entry), exit: parseFloat(form.exit), size: parseFloat(form.size), date: new Date().toISOString().slice(0, 10) };
+    setTrades(prev => [newTrade, ...prev]);
+    setForm({ ticker: "", direction: "BUY", entry: "", exit: "", size: "", reason: "", notes: "" });
+    setEmotion("");
+  }
+
+  async function analyzeWithAI() {
+    if (!trades.length) return;
+    setAiLoading(true);
+    setAiText("");
+    try {
+      const summary = trades.map(t => {
+        const { pnl, pct } = calcPnL(t);
+        return `${t.date} | ${t.ticker} ${t.direction} | Entry:$${t.entry} Exit:$${t.exit} | P&L:$${pnl}(${pct}%) | Emotion:${t.emotion} | Reason:${t.reason}`;
+      }).join("\n");
+
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 1000,
+          messages: [{
+            role: "user",
+            content: `You are a professional trading coach reviewing a trader's journal. Analyze these trades and give sharp, honest, actionable feedback. Be specific. Mention patterns you see in emotions, timing, and results. Keep it under 250 words. Be direct like a real coach — no fluff.\n\nTRADE LOG:\n${summary}\n\nFocus on: emotional patterns, win/loss patterns, what they're doing right, one key thing to fix.`
+          }]
+        })
+      });
+      const data = await res.json();
+      const text = data.content?.map(c => c.text || "").join("") || "Analysis unavailable.";
+      setAiText(text);
+    } catch (err) {
+      setAiText("⚠️ Could not connect to AI. Please check your connection.");
+    }
+    setAiLoading(false);
+  }
+
+  if (view === "app") return (
+    <div className="app-wrap">
+      <style>{STYLES}</style>
+      <div className="nav">
+        <span className="nav-logo">TradeIQ</span>
+        <div className="app-tabs">
+          <button className={`app-tab ${appTab === "journal" ? "active" : ""}`} onClick={() => setAppTab("journal")}>Journal</button>
+          <button className={`app-tab ${appTab === "stats" ? "active" : ""}`} onClick={() => setAppTab("stats")}>Stats</button>
+          <button className={`app-tab ${appTab === "ai" ? "active" : ""}`} onClick={() => setAppTab("ai")}>AI Coach</button>
+        </div>
+        <button className="back-btn" onClick={() => setView("landing")}>← Back to Home</button>
+      </div>
+
+      <div style={{ maxWidth: 1100, margin: "0 auto", padding: "32px 24px" }}>
+        {appTab === "journal" && (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 360px", gap: 24 }}>
+            {/* Form */}
+            <div>
+              <div className="card">
+                <div className="card-title">LOG A TRADE</div>
+                <div className="form-grid">
+                  <div className="form-group">
+                    <label>Ticker</label>
+                    <input name="ticker" value={form.ticker} onChange={handleForm} placeholder="e.g. TQQQ" style={{ textTransform: "uppercase" }} />
+                  </div>
+                  <div className="form-group">
+                    <label>Direction</label>
+                    <select name="direction" value={form.direction} onChange={handleForm}>
+                      <option>BUY</option>
+                      <option>SHORT</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label>Entry Price</label>
+                    <input name="entry" type="number" value={form.entry} onChange={handleForm} placeholder="0.00" />
+                  </div>
+                  <div className="form-group">
+                    <label>Exit Price</label>
+                    <input name="exit" type="number" value={form.exit} onChange={handleForm} placeholder="0.00" />
+                  </div>
+                  <div className="form-group">
+                    <label>Shares / Qty</label>
+                    <input name="size" type="number" value={form.size} onChange={handleForm} placeholder="0" />
+                  </div>
+                  <div className="form-group">
+                    <label>Est. P&L</label>
+                    <input readOnly value={form.entry && form.exit && form.size ? `$${((form.exit - form.entry) * form.size).toFixed(2)}` : "—"} style={{ color: form.entry && form.exit && form.size ? ((form.exit - form.entry) >= 0 ? "var(--green)" : "var(--red)") : "var(--muted)" }} />
+                  </div>
+                  <div className="form-group full">
+                    <label>Why did you take this trade?</label>
+                    <textarea name="reason" value={form.reason} onChange={handleForm} placeholder="Setup, catalyst, strategy used..." />
+                  </div>
+                  <div className="form-group full">
+                    <label>Emotion when you entered</label>
+                    <div className="emotion-grid">
+                      {EMOTIONS.map(e => (
+                        <button key={e} className={`emotion-btn ${emotion === e ? "sel" : ""}`} onClick={() => setEmotion(e)}>{e}</button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="form-group full">
+                    <label>Post-trade notes</label>
+                    <textarea name="notes" value={form.notes} onChange={handleForm} placeholder="What happened? What would you do differently?" />
+                  </div>
+                </div>
+                <button className="submit-btn" onClick={addTrade}>+ LOG TRADE</button>
+              </div>
+            </div>
+
+            {/* Trades */}
+            <div className="trades-side">
+              <div style={{ fontFamily: "'Bebas Neue', cursive", fontSize: 20, color: "var(--white)", letterSpacing: 1, marginBottom: 4 }}>RECENT TRADES</div>
+              <div style={{ fontSize: 13, color: "var(--muted)", marginBottom: 12 }}>{trades.length} trades logged</div>
+              {trades.map(t => {
+                const { pnl, pct, isWin } = calcPnL(t);
+                return (
+                  <div key={t.id} className="trade-item">
+                    <div className="trade-header">
+                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <span className="trade-ticker">{t.ticker}</span>
+                        <span className={`tag ${t.direction === "BUY" ? "tag-buy" : "tag-sell"}`}>{t.direction}</span>
+                      </div>
+                      <span className={`trade-pnl ${isWin ? "green-text" : "red-text"}`}>{isWin ? "+" : ""}${pnl} <span style={{ fontSize: 11, opacity: 0.7 }}>({pct}%)</span></span>
+                    </div>
+                    <div className="trade-meta">
+                      <span>📅 {t.date}</span>
+                      <span>🧠 {t.emotion || "—"}</span>
+                    </div>
+                    {t.reason && <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 8, lineHeight: 1.5 }}>{t.reason.slice(0, 70)}{t.reason.length > 70 ? "..." : ""}</div>}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {appTab === "stats" && (
+          <div>
+            <div style={{ fontFamily: "'Bebas Neue', cursive", fontSize: 32, color: "var(--white)", marginBottom: 24 }}>YOUR STATS</div>
+            <div className="stats-grid" style={{ gridTemplateColumns: "repeat(4,1fr)", maxWidth: 800 }}>
+              <div className="stat-card">
+                <div className={`stat-card-val ${totalPnL >= 0 ? "green-text" : "red-text"}`}>${totalPnL.toFixed(2)}</div>
+                <div className="stat-card-label">Total P&L</div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-card-val green-text">{winRate}%</div>
+                <div className="stat-card-label">Win Rate</div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-card-val" style={{ color: "var(--gold)" }}>{trades.length}</div>
+                <div className="stat-card-label">Trades Logged</div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-card-val green-text">{bestTrade ? bestTrade.ticker : "—"}</div>
+                <div className="stat-card-label">Best Trade</div>
+              </div>
+            </div>
+            <div style={{ marginTop: 32, display: "flex", flexDirection: "column", gap: 12, maxWidth: 700 }}>
+              {trades.map(t => {
+                const { pnl, isWin } = calcPnL(t);
+                const maxBar = Math.max(...trades.map(x => Math.abs(parseFloat(calcPnL(x).pnl))));
+                const barW = Math.round((Math.abs(parseFloat(pnl)) / maxBar) * 100);
+                return (
+                  <div key={t.id} style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                    <div style={{ width: 60, fontFamily: "'Bebas Neue', cursive", fontSize: 16, color: "var(--white)" }}>{t.ticker}</div>
+                    <div style={{ flex: 1, background: "var(--dark)", borderRadius: 4, height: 28, overflow: "hidden", position: "relative" }}>
+                      <div style={{ width: `${barW}%`, height: "100%", background: isWin ? "var(--green)" : "var(--red)", opacity: 0.7, borderRadius: 4, display: "flex", alignItems: "center", paddingLeft: 10, minWidth: 60 }}>
+                        <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 12, color: isWin ? "var(--black)" : "var(--white)", fontWeight: 700 }}>{isWin ? "+" : ""}${pnl}</span>
+                      </div>
+                    </div>
+                    <div style={{ width: 80, fontSize: 12, color: "var(--muted)", textAlign: "right" }}>{t.emotion || "—"}</div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {appTab === "ai" && (
+          <div style={{ maxWidth: 720 }}>
+            <div style={{ fontFamily: "'Bebas Neue', cursive", fontSize: 32, color: "var(--white)", marginBottom: 8 }}>AI COACH</div>
+            <div style={{ fontSize: 14, color: "var(--muted)", marginBottom: 28 }}>Your personal trading coach powered by Claude AI. Analyzes your journal patterns, emotions, and results to give you real feedback.</div>
+            <div className="card">
+              <div className="card-title">PATTERN ANALYSIS</div>
+              <div className="ai-subtitle" style={{ fontSize: 13, color: "var(--muted)", marginBottom: 16 }}>Based on your last {trades.length} trades</div>
+              {aiLoading ? (
+                <div className="ai-response">
+                  <div className="ai-loading">
+                    <span>🤖 AI is reviewing your trades</span>
+                    <span className="dot-anim"><span>.</span><span>.</span><span>.</span></span>
+                  </div>
+                </div>
+              ) : aiText ? (
+                <div className="ai-response">{aiText}</div>
+              ) : (
+                <div className="ai-response" style={{ color: "var(--muted)" }}>
+                  Click "Analyze My Journal" to get personalized feedback from your AI coach. It will review all your logged trades and give you honest, actionable insights.
+                </div>
+              )}
+              <button className="analyze-btn" onClick={analyzeWithAI} disabled={aiLoading || !trades.length}>
+                {aiLoading ? "Analyzing..." : "🤖 Analyze My Journal"}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  // LANDING PAGE
+  return (
+    <div>
+      <style>{STYLES}</style>
+
+      {/* NAV */}
+      <nav className="nav">
+        <span className="nav-logo">TradeIQ</span>
+        <div className="nav-links">
+          <span className="nav-link" onClick={() => document.getElementById("features")?.scrollIntoView({ behavior: "smooth" })}>Features</span>
+          <span className="nav-link" onClick={() => document.getElementById("pricing")?.scrollIntoView({ behavior: "smooth" })}>Pricing</span>
+        </div>
+        <button className="nav-cta" onClick={() => setView("app")}>Try Free Demo</button>
+      </nav>
+
+      {/* HERO */}
+      <section className="hero">
+        <div style={{ position: "relative", zIndex: 1 }}>
+          <div className="hero-badge">LIVE BETA</div>
+          <h1>STOP<br /><span>GUESSING.</span><br />START WINNING.</h1>
+          <p className="hero-sub">The AI-powered trading journal that analyzes your emotional patterns, identifies your edge, and tells you exactly what's killing your P&L.</p>
+          <div className="hero-btns">
+            <button className="btn-primary" onClick={() => setView("app")}>Launch Free Demo</button>
+            <button className="btn-ghost" onClick={() => document.getElementById("pricing")?.scrollIntoView({ behavior: "smooth" })}>See Pricing →</button>
+          </div>
+        </div>
+      </section>
+
+      {/* STATS */}
+      <div className="stats-bar">
+        <div className="stat-item"><div className="stat-num">87%</div><div className="stat-label">Of traders fail due to emotional decisions</div></div>
+        <div className="stat-item"><div className="stat-num">3.2X</div><div className="stat-label">Average P&L improvement after 30 days</div></div>
+        <div className="stat-item"><div className="stat-num">AI</div><div className="stat-label">Powered by Claude AI — not generic bots</div></div>
+        <div className="stat-item"><div className="stat-num">∞</div><div className="stat-label">Trades you can log and track forever</div></div>
+      </div>
+
+      {/* FEATURES */}
+      <div id="features">
+        <div className="section">
+          <div className="section-label">WHAT IT DOES</div>
+          <div className="section-title">EVERY EDGE<br />REVEALED</div>
+          <p className="section-sub">Most traders repeat the same mistakes because they never track the real data — their emotions.</p>
+          <div className="features-grid">
+            {[
+              { icon: "📓", title: "Smart Trade Logging", desc: "Log entry, exit, size, emotion, and reasoning in seconds. Every trade gets captured — no spreadsheet required." },
+              { icon: "🤖", title: "AI Pattern Analysis", desc: "Claude AI reads your journal and spots patterns you can't see — emotional biases, timing mistakes, and what's actually working." },
+              { icon: "📊", title: "P&L Dashboard", desc: "Visual breakdown of your wins, losses, win rate, and best/worst trades at a glance. Know your numbers cold." },
+              { icon: "🧠", title: "Emotion Tracking", desc: "Tag each trade with how you felt: FOMO, Confident, Anxious, Revenge. The AI connects emotions to outcomes." },
+              { icon: "📈", title: "Swing & Day Trade Ready", desc: "Works for any style — swing trading TQQQ/SQQQ, options plays, long-term holds. All levels, all strategies." },
+              { icon: "🎯", title: "Weekly Coach Reports", desc: "Get a personalized weekly summary from your AI coach with one key thing to fix and one thing you're doing right." },
+            ].map(f => (
+              <div key={f.title} className="feature-card">
+                <div className="feature-icon">{f.icon}</div>
+                <div className="feature-title">{f.title}</div>
+                <div className="feature-desc">{f.desc}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* PRICING */}
+      <div id="pricing" className="pricing-wrap">
+        <div className="section" style={{ paddingTop: 0 }}>
+          <div className="centered">
+            <div className="section-label">SIMPLE PRICING</div>
+            <div className="section-title">INVEST IN<br />YOUR EDGE</div>
+            <p className="section-sub" style={{ margin: "16px auto" }}>One bad trade costs more than a year of TradeIQ. Stop guessing.</p>
+          </div>
+          <div className="pricing-grid">
+            <div className="price-card">
+              <div className="price-name">STARTER</div>
+              <div><span className="price-tag"><sup>$</sup>0</span><span className="price-period">/ forever</span></div>
+              <p className="price-desc" style={{ marginTop: 12 }}>Perfect for getting started. No credit card needed.</p>
+              <ul className="price-features">
+                <li>Up to 10 trades/month</li>
+                <li>Basic P&L dashboard</li>
+                <li>Emotion tagging</li>
+                <li>3 AI analyses/month</li>
+              </ul>
+              <button className="btn-price outline" onClick={() => setView("app")}>Get Started Free</button>
+            </div>
+
+            <div className="price-card featured">
+              <div className="price-name">PRO</div>
+              <div><span className="price-tag"><sup>$</sup>12</span><span className="price-period">/ month</span></div>
+              <p className="price-desc" style={{ marginTop: 12 }}>For serious traders who want to grow every month.</p>
+              <ul className="price-features">
+                <li>Unlimited trade logging</li>
+                <li>Unlimited AI coaching</li>
+                <li>Weekly AI coach reports</li>
+                <li>Advanced stats & charts</li>
+                <li>Pattern detection alerts</li>
+                <li>Export to CSV</li>
+              </ul>
+              <button className="btn-price green" onClick={() => setView("app")}>Start 7-Day Free Trial</button>
+            </div>
+
+            <div className="price-card">
+              <div className="price-name">LIFETIME</div>
+              <div><span className="price-tag"><sup>$</sup>97</span><span className="price-period">one-time</span></div>
+              <p className="price-desc" style={{ marginTop: 12 }}>Pay once, own it forever. Best value for committed traders.</p>
+              <ul className="price-features">
+                <li>Everything in Pro</li>
+                <li>Lifetime access — no renewals</li>
+                <li>All future features included</li>
+                <li>Priority support</li>
+                <li>Founding member badge</li>
+              </ul>
+              <button className="btn-price outline" onClick={() => setView("app")}>Get Lifetime Access</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* CTA */}
+      <div style={{ textAlign: "center", padding: "80px 24px", background: "radial-gradient(ellipse 60% 80% at 50% 50%, #00e57a0d 0%, transparent 70%)" }}>
+        <div className="section-label centered">GET STARTED</div>
+        <div className="section-title centered" style={{ marginBottom: 20 }}>YOUR JOURNAL.<br /><span style={{ color: "var(--green)" }}>YOUR EDGE.</span></div>
+        <button className="btn-primary" style={{ fontSize: 18, padding: "18px 48px" }} onClick={() => setView("app")}>Try the Demo — Free</button>
+      </div>
+
+      <div className="footer">
+        <span style={{ fontFamily: "'Bebas Neue', cursive", color: "var(--green)", fontSize: 18, letterSpacing: 2 }}>TRADEIQ</span>
+        <br /><br />
+        Built for traders, by a trader. © 2025 TradeIQ. All rights reserved.
+      </div>
+    </div>
+  );
+}
